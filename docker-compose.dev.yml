@@ -1,0 +1,87 @@
+version: '3.9'
+
+services:
+  nginx:
+    ports:
+      - 80:80
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - frontend
+      - backend
+
+  api:
+    image: my-ecommerce-api:latest
+    deploy:
+      replicas: 1
+    environment:
+      - NODE_ENV=development
+      - DATABASE_HOST=postgres
+      - DATABASE_PORT=5432
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+    volumes:
+      - ./:/usr/src/app:cached
+      - /usr/src/app/node_modules
+    ports:
+      - 9229:9229
+    networks:
+      - backend
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://localhost:3000/health >/dev/null 2>&1']
+      interval: 15s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  worker:
+    image: my-ecommerce-api:latest
+    command: ["npm", "run", "worker"]
+    environment:
+      - NODE_ENV=development
+      - DATABASE_HOST=postgres
+      - DATABASE_PORT=5432
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+    volumes:
+      - ./:/usr/src/app:cached
+      - /usr/src/app/node_modules
+    networks:
+      - backend
+    healthcheck:
+      test: ['CMD-SHELL', 'pgrep -f ''npm run worker'' >/dev/null 2>&1']
+      interval: 15s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  postgres_test:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_DB=test
+      - POSTGRES_USER=test
+      - POSTGRES_PASSWORD=testpass
+    ports:
+      - 5433:5432
+    volumes:
+      - postgres_test_data:/var/lib/postgresql/data
+    networks:
+      - backend
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U test -d test']
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+networks:
+  frontend:
+    external: false
+  backend:
+    external: false
+
+volumes:
+  postgres_test_data:
