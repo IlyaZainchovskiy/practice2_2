@@ -35,7 +35,6 @@
 У production режимі використовуйте основний `docker-compose.yml`:
 
 ```bash
-cd "d:/МНТУ/Професійна практика/practice2_2"
 docker compose up -d
 ```
 
@@ -51,7 +50,6 @@ docker compose up -d
 У режимі розробки використовуйте `docker-compose.dev.yml` для перекриття конфігурації:
 
 ```bash
-cd "d:/МНТУ/Професійна практика/practice2_2"
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
 ```
 
